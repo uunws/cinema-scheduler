@@ -1,0 +1,202 @@
+{
+  "name": "default (6 screens, 8 movies)",
+  "price": 200,
+  "movies": [
+    {
+      "id": 0,
+      "title": "ฮีโร่จักรวาล 3",
+      "duration_min": 150,
+      "demand": 2600,
+      "adult": false,
+      "color": "#e6194b",
+      "slots": 10
+    },
+    {
+      "id": 1,
+      "title": "รักนี้ที่สยาม",
+      "duration_min": 110,
+      "demand": 1100,
+      "adult": false,
+      "color": "#3cb44b",
+      "slots": 8
+    },
+    {
+      "id": 2,
+      "title": "ผีบ้านไร่",
+      "duration_min": 100,
+      "demand": 1500,
+      "adult": false,
+      "color": "#4363d8",
+      "slots": 7
+    },
+    {
+      "id": 3,
+      "title": "แมวน้อยผจญภัย",
+      "duration_min": 90,
+      "demand": 1200,
+      "adult": false,
+      "color": "#f58231",
+      "slots": 6
+    },
+    {
+      "id": 4,
+      "title": "เกมล่าเงินล้าน",
+      "duration_min": 125,
+      "demand": 900,
+      "adult": false,
+      "color": "#911eb4",
+      "slots": 9
+    },
+    {
+      "id": 5,
+      "title": "คืนสยองขวัญ 18+",
+      "duration_min": 105,
+      "demand": 800,
+      "adult": true,
+      "color": "#42d4f4",
+      "slots": 7
+    },
+    {
+      "id": 6,
+      "title": "นักสืบเมืองกรุง",
+      "duration_min": 135,
+      "demand": 500,
+      "adult": false,
+      "color": "#f032e6",
+      "slots": 9
+    },
+    {
+      "id": 7,
+      "title": "ดนตรีแห่งชีวิต",
+      "duration_min": 120,
+      "demand": 150,
+      "adult": false,
+      "color": "#9a6324",
+      "slots": 8
+    }
+  ],
+  "screens": [
+    {
+      "id": 0,
+      "name": "โรง 1 (IMAX)",
+      "seats": 320
+    },
+    {
+      "id": 1,
+      "name": "โรง 2",
+      "seats": 240
+    },
+    {
+      "id": 2,
+      "name": "โรง 3",
+      "seats": 180
+    },
+    {
+      "id": 3,
+      "name": "โรง 4",
+      "seats": 180
+    },
+    {
+      "id": 4,
+      "name": "โรง 5",
+      "seats": 120
+    },
+    {
+      "id": 5,
+      "name": "โรง 6",
+      "seats": 80
+    }
+  ],
+  "demand_band": [
+    [
+      194,
+      310,
+      310,
+      388,
+      621,
+      543,
+      233
+    ],
+    [
+      82,
+      131,
+      131,
+      164,
+      263,
+      230,
+      99
+    ],
+    [
+      112,
+      179,
+      179,
+      224,
+      358,
+      313,
+      134
+    ],
+    [
+      90,
+      143,
+      143,
+      179,
+      287,
+      251,
+      107
+    ],
+    [
+      67,
+      107,
+      107,
+      134,
+      215,
+      188,
+      81
+    ],
+    [
+      60,
+      96,
+      96,
+      119,
+      191,
+      167,
+      72
+    ],
+    [
+      37,
+      60,
+      60,
+      75,
+      119,
+      104,
+      45
+    ],
+    [
+      11,
+      18,
+      18,
+      22,
+      36,
+      31,
+      13
+    ]
+  ],
+  "constants": {
+    "SLOT_MIN": 15,
+    "OPEN_HOUR": 10,
+    "N_SLOTS": 56,
+    "CLEAN": 1,
+    "ADULT_START": 32,
+    "BAND_SLOTS": 8,
+    "BAND_WEIGHT": [
+      0.5,
+      0.8,
+      0.8,
+      1.0,
+      1.6,
+      1.4,
+      0.6
+    ],
+    "PENALTY": 1000000
+  }
+}

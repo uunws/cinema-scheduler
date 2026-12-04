@@ -1,0 +1,24 @@
+method,seed,revenue,violations,shows,occupancy,time_sec
+Greedy,,1003000,0,35,0.784,0.0
+Backtracking (MRV+FC) + Greedy fill,,949600,0,35,0.756,0.006
+Hill Climbing,0.0,1062400,0,35,0.846,0.126
+Hill Climbing,1.0,1057400,0,35,0.842,0.107
+Hill Climbing,2.0,1085200,0,35,0.864,0.224
+Hill Climbing,3.0,1055800,0,35,0.841,0.118
+Hill Climbing,4.0,1109800,0,36,0.843,0.246
+Hill Climbing,5.0,1079600,0,36,0.828,0.149
+Hill Climbing,6.0,1068000,0,35,0.85,0.174
+Hill Climbing,7.0,1042000,0,36,0.799,0.125
+Hill Climbing,8.0,1069200,0,35,0.851,0.195
+Hill Climbing,9.0,1078000,0,35,0.858,0.355
+Simulated Annealing,0.0,1136200,0,36,0.863,0.9
+Simulated Annealing,1.0,1141800,0,36,0.876,1.0
+Simulated Annealing,2.0,1138400,0,36,0.881,0.746
+Simulated Annealing,3.0,1152400,0,37,0.86,0.848
+Simulated Annealing,4.0,1120400,0,35,0.87,1.015
+Simulated Annealing,5.0,1121000,0,35,0.87,0.971
+Simulated Annealing,6.0,1109400,0,35,0.875,0.966
+Simulated Annealing,7.0,1132000,0,36,0.868,0.841
+Simulated Annealing,8.0,1113600,0,35,0.87,1.006
+Simulated Annealing,9.0,1081000,0,34,0.877,0.996
+z3 Optimize,,871400,0,32,0.714,60.726

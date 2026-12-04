@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cinema Scheduler — AI จัดรอบฉายหนัง</title>
+<style>
+  :root{
+    --bg:#0f1117; --panel:#171a23; --panel2:#1e2230; --line:#2a2f40; --text:#e8eaf0; --muted:#8a90a3;
+    --accent:#ffb020; --good:#3ddc97; --bad:#ff5c6c; --blue:#5aa7ff;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:"Sarabun","Noto Sans Thai","Leelawadee UI","Tahoma",system-ui,sans-serif;font-size:14px}
+  header{display:flex;align-items:baseline;gap:14px;padding:16px 24px 6px}
+  header h1{margin:0;font-size:22px;letter-spacing:.2px}
+  header .sub{color:var(--muted)}
+  main{padding:8px 24px 24px;display:grid;grid-template-columns:1fr 300px;gap:16px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
+  .controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  button{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px 14px;font:inherit;cursor:pointer}
+  button:hover{border-color:var(--muted)}
+  button.primary{background:var(--accent);color:#1a1200;border-color:var(--accent);font-weight:700}
+  button.hc{background:#1f3b36;border-color:#2e6b60}
+  button:disabled{opacity:.4;cursor:not-allowed}
+  .ctl{display:flex;align-items:center;gap:6px;color:var(--muted);margin-left:6px}
+  input[type=range]{accent-color:var(--accent)}
+  input[type=number]{width:64px;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:5px}
+  .stats{display:grid;grid-template-columns:repeat(7,1fr);gap:10px;margin-top:12px}
+  .stat{background:var(--panel2);border-radius:10px;padding:10px 12px}
+  .stat .k{color:var(--muted);font-size:12px}
+  .stat .v{font-size:22px;font-weight:700;margin-top:2px;font-variant-numeric:tabular-nums}
+  .stat .v.rev{color:var(--accent)}
+  .stat .d{font-size:12px;margin-top:2px;color:var(--muted)}
+  .gantt{position:relative;margin-top:14px;user-select:none}
+  .gantt .axis{position:relative;height:22px;margin-left:150px;color:var(--muted);font-size:12px}
+  .gantt .axis span{position:absolute;transform:translateX(-50%)}
+  .row{display:flex;align-items:center;height:46px;border-top:1px solid var(--line)}
+  .row .lbl{width:150px;flex:none;padding-right:10px}
+  .row .lbl b{display:block}
+  .row .lbl small{color:var(--muted)}
+  .track{position:relative;flex:1;height:38px;background:repeating-linear-gradient(90deg,transparent 0,transparent calc(100%/14 - 1px),#ffffff0d calc(100%/14 - 1px),#ffffff0d calc(100%/14))}
+  .prime{position:absolute;top:22px;bottom:0;background:#ffb0200f;border-left:1px dashed #ffb02066;border-right:1px dashed #ffb02066;pointer-events:none}
+  .prime .tag{position:absolute;bottom:-18px;right:4px;font-size:11px;color:var(--accent);white-space:nowrap}
+  .adultline{position:absolute;top:22px;bottom:0;border-left:2px solid #ff5c6c88;pointer-events:none}
+  .adultline .tag{position:absolute;bottom:-18px;left:4px;font-size:11px;color:var(--bad);white-space:nowrap}
+  .blk{position:absolute;top:3px;height:32px;border-radius:6px;padding:2px 6px;overflow:hidden;white-space:nowrap;font-size:11px;line-height:14px;color:#fff;text-shadow:0 1px 2px #0008;box-shadow:inset 0 -3px 0 #0003;transition:left .12s,width .12s}
+  .blk .fill{position:absolute;left:0;bottom:0;height:3px;background:#fff9}
+  .blk.viol{outline:2px solid var(--bad);outline-offset:1px}
+  .two{display:grid;grid-template-columns:1.3fr 1fr;gap:16px;margin-top:16px}
+  canvas{width:100%;height:170px;display:block}
+  h3{margin:0 0 10px;font-size:15px}
+  .movie{display:grid;grid-template-columns:14px 1fr;gap:8px;padding:8px 0;border-top:1px solid var(--line)}
+  .movie:first-of-type{border-top:none}
+  .dot{width:14px;height:14px;border-radius:4px;margin-top:3px}
+  .movie .t{display:flex;justify-content:space-between;gap:6px}
+  .movie .meta{color:var(--muted);font-size:12px}
+  .movie input{width:100%}
+  .badge{background:var(--bad);color:#fff;border-radius:4px;font-size:10px;padding:0 4px;margin-left:4px}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  td,th{padding:6px 4px;text-align:right;border-bottom:1px solid var(--line)}
+  td:first-child,th:first-child{text-align:left}
+  th{color:var(--muted);font-weight:400}
+  .up{color:var(--good)} .down{color:var(--bad)}
+  #tip{position:fixed;pointer-events:none;background:#000d;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:12px;display:none;z-index:9;line-height:1.5}
+  .hint{color:var(--muted);font-size:12px;margin-top:8px}
+</style>
+</head>
+<body>
+<header>
+  <h1>🎬 Cinema Scheduler</h1>
+  <div class="sub">AI จัดรอบฉายหนัง 6 โรง 8 เรื่อง ให้ได้รายได้สูงสุด · 2110477 Artificial Intelligence</div>
+</header>
+<main>
+  <section>
+    <div class="card">
+      <div class="controls">
+        <button id="bGreedy">① Greedy</button>
+        <button id="bHC" class="hc">② Hill Climbing ▶</button>
+        <button id="bSA" class="primary">③ Simulated Annealing ▶</button>
+        <button id="bStop" disabled>■ หยุด</button>
+        <button id="bClear">ล้างตาราง</button>
+        <label class="ctl">ความเร็ว <input id="speed" type="range" min="10" max="2000" value="150"></label>
+        <label class="ctl">iterations <input id="iters" type="number" value="60000" step="10000" min="1000"></label>
+        <label class="ctl">seed <input id="seed" type="number" value="0"></label>
+      </div>
+      <div class="stats">
+        <div class="stat"><div class="k">รายได้ / วัน</div><div class="v rev" id="sRev">0</div><div class="d" id="sRevD">&nbsp;</div></div>
+        <div class="stat"><div class="k">คนดู</div><div class="v" id="sAtt">0</div><div class="d" id="sAttD">&nbsp;</div></div>
+        <div class="stat"><div class="k">ที่นั่งเต็ม</div><div class="v" id="sOcc">0%</div></div>
+        <div class="stat"><div class="k">จำนวนรอบ</div><div class="v" id="sShows">0</div></div>
+        <div class="stat"><div class="k">ผิดกฎ (hard)</div><div class="v" id="sViol">0</div><div class="d" id="sViolD">&nbsp;</div></div>
+        <div class="stat"><div class="k">iteration</div><div class="v" id="sIt">–</div></div>
+        <div class="stat"><div class="k">อุณหภูมิ (SA)</div><div class="v" id="sT">–</div><div class="d" id="sAcc">&nbsp;</div></div>
+      </div>
+      <div class="gantt" id="gantt"></div>
+      <div class="hint">เอาเมาส์ชี้รอบฉายเพื่อดูรายละเอียด · แถบล่างในแต่ละรอบ = สัดส่วนที่นั่งที่ขายได้ · กรอบแดง = ผิดกฎ</div>
+    </div>
+    <div class="two">
+      <div class="card"><h3>รายได้ที่ดีที่สุดที่เจอ ระหว่างค้นหา</h3><canvas id="chart"></canvas></div>
+      <div class="card"><h3>ผลการรันแต่ละครั้ง</h3>
+        <table><thead><tr><th>วิธี</th><th>รายได้</th><th>เทียบ Greedy</th><th>เวลา</th></tr></thead><tbody id="log"></tbody></table>
+      </div>
+    </div>
+  </section>
+  <aside class="card">
+    <h3>หนัง (ปรับ "คนอยากดู/วัน" ได้)</h3>
+    <div id="movies"></div>
+    <div class="hint">ปรับความนิยมแล้วกด Greedy / SA ใหม่ เพื่อดูว่า AI จัดตารางเปลี่ยนไปอย่างไร</div>
+    <button id="bResetDemand" style="margin-top:10px;width:100%">คืนค่าความนิยมเดิม</button>
+  </aside>
+</main>
+<div id="tip"></div>
+
+<script>
+const INST = /*INSTANCE_JSON*/null;
+const C = INST.constants;
+const NS = C.N_SLOTS, NB = Math.floor(C.N_SLOTS / C.BAND_SLOTS), IDLE = -1;
+const movies = INST.movies, screens = INST.screens, price = INST.price;
+const M = movies.length, S = screens.length;
+const DEFAULT_DEMAND = movies.map(m => m.demand);
+let demandBand = INST.demand_band.map(r => r.slice());
+
+function recomputeDemand(){
+  const tw = C.BAND_WEIGHT.reduce((a,b)=>a+b,0);
+  demandBand = movies.map(m => C.BAND_WEIGHT.map(w => Math.round(m.demand * w / tw)));
+}
+const bandOf = t => Math.min(Math.floor(t / C.BAND_SLOTS), NB - 1);
+const hhmm = s => { const m = C.OPEN_HOUR*60 + s*C.SLOT_MIN; return String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0"); };
+
+// ---------- model (same as src/cinema/model.py) ----------
+function showsOf(sched){
+  const out = [];
+  for (let s=0; s<S; s++){
+    let t = 0;
+    for (const it of sched[s]){
+      if (it === IDLE){ t++; continue; }
+      if (t + movies[it].slots > NS) return null;
+      out.push([s, it, t]);
+      t += movies[it].slots + C.CLEAN;
+    }
+  }
+  return out;
+}
+function seqFits(seq){
+  let t = 0, end = 0;
+  for (const it of seq){ if (it === IDLE) t++; else { end = t + movies[it].slots; t = end + C.CLEAN; } }
+  return end <= NS;
+}
+function evaluate(sched){
+  const shows = showsOf(sched);
+  if (!shows) return {objective:-1e12, revenue:0, violations:999};
+  const seats = Array.from({length:M}, () => new Array(NB).fill(0));
+  const shown = new Array(M).fill(0); let adult = 0;
+  for (const [s,m,t] of shows){ seats[m][bandOf(t)] += screens[s].seats; shown[m]++; if (movies[m].adult && t < C.ADULT_START) adult++; }
+  let att = 0, totalSeats = 0;
+  for (let m=0;m<M;m++) for (let b=0;b<NB;b++){ att += Math.min(demandBand[m][b], seats[m][b]); totalSeats += seats[m][b]; }
+  const missing = shown.filter(c => c === 0).length;
+  const revenue = att * price, violations = missing + adult;
+  return {revenue, attendance:att, violations, missing, adult, nShows:shows.length,
+          occupancy: totalSeats ? att/totalSeats : 0, objective: revenue - C.PENALTY*violations, seats, shows, shown};
+}
+
+// ---------- seeded RNG ----------
+function mulberry32(a){ return function(){ a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
+const randint = (rng, n) => Math.floor(rng()*n);
+
+// ---------- Greedy ----------
+function greedy(){
+  const seats = Array.from({length:M}, () => new Array(NB).fill(0));
+  const sched = Array.from({length:S}, () => []);
+  const free = new Array(S).fill(0);
+  const active = new Set([...Array(S).keys()]);
+  while (active.size){
+    let s = -1; for (const x of active) if (s < 0 || free[x] < free[s]) s = x;
+    const t = free[s];
+    let best = null, bg = 0;
+    for (let m=0;m<M;m++){
+      const mv = movies[m];
+      if (t + mv.slots > NS) continue;
+      if (mv.adult && t < C.ADULT_START) continue;
+      const b = bandOf(t), d = demandBand[m][b];
+      const g = (Math.min(d, seats[m][b] + screens[s].seats) - Math.min(d, seats[m][b])) * price;
+      if (g > 0 && g >= bg){ bg = g; best = m; }  // ties -> larger index, same as Python
+    }
+    if (best === null){ sched[s].push(IDLE); free[s] = t + 1; if (free[s] >= NS) active.delete(s); continue; }
+    sched[s].push(best); seats[best][bandOf(t)] += screens[s].seats;
+    free[s] = t + movies[best].slots + C.CLEAN; if (free[s] >= NS) active.delete(s);
+  }
+  return trim(sched);
+}
+function trim(sched){ return sched.map(seq => { const q = seq.slice(); while (q.length && q[q.length-1] === IDLE) q.pop(); return q; }); }
+
+// ---------- neighbourhood (same moves as Python) ----------
+function neighbor(sched, rng){
+  const nw = sched.map(q => q.slice());
+  const mv = rng(); const s = randint(rng, S); const seq = nw[s];
+  const movieIdx = q => q.map((x,i)=>x!==IDLE?i:-1).filter(i=>i>=0);
+  if (mv < 0.30){ const idx = movieIdx(seq); if (!idx.length) return null; seq[idx[randint(rng, idx.length)]] = randint(rng, M); }
+  else if (mv < 0.45){ seq.splice(randint(rng, seq.length+1), 0, randint(rng, M)); }
+  else if (mv < 0.60){ if (!seq.length) return null; seq.splice(randint(rng, seq.length), 1); }
+  else if (mv < 0.72){ seq.splice(randint(rng, seq.length+1), 0, IDLE); }
+  else if (mv < 0.84){ if (seq.length < 2) return null; const i = randint(rng, seq.length); let j = randint(rng, seq.length-1); if (j >= i) j++; [seq[i],seq[j]] = [seq[j],seq[i]]; }
+  else { const s2 = randint(rng, S); if (s2 === s) return null; const a = movieIdx(seq), b = movieIdx(nw[s2]); if (!a.length || !b.length) return null;
+         const i = a[randint(rng,a.length)], j = b[randint(rng,b.length)]; [seq[i], nw[s2][j]] = [nw[s2][j], seq[i]]; if (!seqFits(nw[s2])) return null; }
+  if (!seqFits(seq)) return null;
+  return nw;
+}
+
+// ---------- state + runners ----------
+let current = Array.from({length:S}, () => []);
+let greedyRevenue = null, run = null, history = [];
+
+function startLocal(kind){
+  if (run) return;
+  if (!current.some(q => q.length)) { current = greedy(); }     // start from Greedy if empty
+  const rng = mulberry32(+document.getElementById("seed").value || 0);
+  const N = Math.max(1000, +document.getElementById("iters").value || 60000);
+  let cur = current, curObj = evaluate(cur).objective, best = cur, bestObj = curObj;
+  const T0 = 5000, Tend = 20; let i = 0, worse = 0, since = 0;
+  history = [bestObj];
+  const t0 = performance.now();
+  run = {kind, stop:false};
+  setRunning(true);
+  function frame(){
+    const steps = +document.getElementById("speed").value;
+    let T = 0;
+    for (let k=0; k<steps && i<N; k++){
+      i++;
+      T = T0 * Math.pow(Tend/T0, i/N);
+      const nb = neighbor(cur, rng);
+      if (!nb){ since++; continue; }
+      const o = evaluate(nb).objective, d = o - curObj;
+      let accept;
+      if (kind === "SA") accept = d >= 0 || rng() < Math.exp(d / T);
+      else accept = d >= 0;
+      if (accept){ if (d < 0) worse++; if (d > 0) since = 0; else since++; cur = nb; curObj = o; if (o > bestObj){ best = nb; bestObj = o; } }
+      else since++;
+      if (i % 100 === 0) history.push(bestObj);
+      if (kind === "HC" && since >= 4000) { i = N; break; }
+    }
+    current = kind === "SA" ? cur : best;
+    render(evaluate(current), {it:i, N, T: kind==="SA" ? T : null, worse: kind==="SA" ? worse : null});
+    drawChart();
+    if (i < N && !run.stop) requestAnimationFrame(frame);
+    else {
+      current = trim(best);
+      const name = kind === "SA" ? "Simulated Annealing" : "Hill Climbing";
+      const ev = evaluate(current);
+      render(ev, {it:i, N, T:null, worse: kind==="SA" ? worse : null});
+      addLog(name + (run.stop ? " (หยุดกลางทาง)" : ""), ev.revenue, (performance.now()-t0)/1000);
+      run = null; setRunning(false);
+    }
+  }
+  requestAnimationFrame(frame);
+}
+function setRunning(on){
+  for (const id of ["bGreedy","bHC","bSA","bClear","bResetDemand"]) document.getElementById(id).disabled = on;
+  document.getElementById("bStop").disabled = !on;
+  document.querySelectorAll("#movies input").forEach(x => x.disabled = on);
+}
+
+// ---------- rendering ----------
+const fmt = n => Math.round(n).toLocaleString("en-US");
+function buildGantt(){
+  const g = document.getElementById("gantt");
+  let axis = '<div class="axis">';
+  for (let t=0; t<=NS; t+=4) axis += `<span style="left:${t/NS*100}%">${hhmm(t)}</span>`;
+  axis += "</div>";
+  let rows = "";
+  for (const sc of screens) rows += `<div class="row"><div class="lbl"><b>${sc.name}</b><small>${sc.seats} ที่นั่ง</small></div><div class="track" data-s="${sc.id}"></div></div>`;
+  g.innerHTML = axis + rows;
+  const ps = C.ADULT_START, pe = C.ADULT_START + 12;
+  const left = `calc(150px + (100% - 150px) * ${ps/NS})`, width = `calc((100% - 150px) * ${(pe-ps)/NS})`;
+  g.insertAdjacentHTML("beforeend", `<div class="prime" style="left:${left};width:${width}"><span class="tag">prime time 18–21</span></div>`);
+  g.insertAdjacentHTML("beforeend", `<div class="adultline" style="left:${left}"><span class="tag">18+ เริ่มได้หลัง 18:00</span></div>`);
+}
+function render(ev, info={}){
+  const tracks = [...document.querySelectorAll(".track")];
+  tracks.forEach(t => t.innerHTML = "");
+  if (ev.shows){
+    for (const [s,m,t] of ev.shows){
+      const mv = movies[m], b = bandOf(t);
+      const bandAtt = Math.min(demandBand[m][b], ev.seats[m][b]);
+      const att = bandAtt * screens[s].seats / ev.seats[m][b];
+      const fill = att / screens[s].seats;
+      const viol = mv.adult && t < C.ADULT_START;
+      const el = document.createElement("div");
+      el.className = "blk" + (viol ? " viol" : "");
+      el.style.left = (t/NS*100) + "%"; el.style.width = (mv.slots/NS*100) + "%"; el.style.background = mv.color;
+      el.innerHTML = `${hhmm(t)}<br>${mv.title}<div class="fill" style="width:${fill*100}%"></div>`;
+      el.dataset.tip = `<b>${mv.title}</b>${mv.adult?' <span class="badge">18+</span>':''}<br>${screens[s].name} · ${hhmm(t)}–${hhmm(t+mv.slots)}<br>คนดู ≈ ${fmt(att)} / ${screens[s].seats} ที่นั่ง (${Math.round(fill*100)}%)<br>รายได้ ≈ ${fmt(att*price)} บาท`;
+      tracks[s].appendChild(el);
+    }
+  }
+  document.getElementById("sRev").textContent = fmt(ev.revenue || 0);
+  const d = greedyRevenue && ev.revenue ? (ev.revenue/greedyRevenue - 1)*100 : null;
+  document.getElementById("sRevD").innerHTML = d === null ? "บาท" : `บาท · <span class="${d>=0?'up':'down'}">${d>=0?'+':''}${d.toFixed(1)}% vs Greedy</span>`;
+  document.getElementById("sAtt").textContent = fmt(ev.attendance || 0);
+  const totalDemand = demandBand.flat().reduce((a,b)=>a+b,0);
+  document.getElementById("sAttD").textContent = `จากคนอยากดู ${fmt(totalDemand)}`;
+  document.getElementById("sOcc").textContent = Math.round((ev.occupancy||0)*100) + "%";
+  document.getElementById("sShows").textContent = ev.nShows || 0;
+  const v = ev.violations === 999 ? 0 : (ev.violations || 0);
+  document.getElementById("sViol").textContent = v;
+  document.getElementById("sViol").style.color = v ? "var(--bad)" : "var(--good)";
+  document.getElementById("sViolD").textContent = ev.shows ? (v ? `ไม่ได้ฉาย ${ev.missing} เรื่อง · 18+ ก่อนเวลา ${ev.adult}` : "ถูกกฎทุกข้อ ✓") : " ";
+  document.getElementById("sIt").textContent = info.it ? `${fmt(info.it)}` : "–";
+  document.getElementById("sT").textContent = info.T ? fmt(info.T) : "–";
+  document.getElementById("sAcc").textContent = info.worse !== null && info.worse !== undefined ? `ยอมรับคำตอบที่แย่ลง ${fmt(info.worse)} ครั้ง` : " ";
+  renderMovies(ev);
+}
+function renderMovies(ev){
+  for (let m=0;m<M;m++){
+    const el = document.getElementById("mstat"+m);
+    if (!el) continue;
+    const n = ev.shown ? ev.shown[m] : 0;
+    el.innerHTML = n ? `${n} รอบ` : (ev.shows ? `<span class="down">ไม่ได้ฉาย!</span>` : "");
+  }
+}
+function buildMovies(){
+  const box = document.getElementById("movies"); box.innerHTML = "";
+  movies.forEach((mv, m) => {
+    box.insertAdjacentHTML("beforeend", `<div class="movie"><div class="dot" style="background:${mv.color}"></div><div>
+      <div class="t"><b>${mv.title}${mv.adult?'<span class="badge">18+</span>':''}</b><span class="meta" id="mstat${m}"></span></div>
+      <div class="meta">${mv.duration_min} นาที · คนอยากดู <b id="mdem${m}">${fmt(mv.demand)}</b> คน/วัน</div>
+      <input type="range" min="50" max="4000" step="50" value="${mv.demand}" data-m="${m}"></div></div>`);
+  });
+  box.querySelectorAll("input").forEach(inp => inp.addEventListener("input", e => {
+    const m = +e.target.dataset.m; movies[m].demand = +e.target.value;
+    document.getElementById("mdem"+m).textContent = fmt(movies[m].demand);
+    recomputeDemand(); greedyRevenue = null; render(evaluate(current));
+  }));
+}
+function drawChart(){
+  const cv = document.getElementById("chart"), dpr = window.devicePixelRatio || 1;
+  const w = cv.clientWidth, h = cv.clientHeight; cv.width = w*dpr; cv.height = h*dpr;
+  const ctx = cv.getContext("2d"); ctx.scale(dpr, dpr); ctx.clearRect(0,0,w,h);
+  const vals = history.filter(v => v > -1e11);
+  if (vals.length < 2) return;
+  let lo = Math.min(...vals), hi = Math.max(...vals);
+  if (greedyRevenue) { lo = Math.min(lo, greedyRevenue); hi = Math.max(hi, greedyRevenue); }
+  const pad = (hi - lo) * 0.1 || 1000; lo -= pad; hi += pad;
+  const X = i => 40 + (w-50) * i / Math.max(1, vals.length-1), Y = v => h - 20 - (h-30) * (v-lo)/(hi-lo);
+  ctx.strokeStyle = "#2a2f40"; ctx.fillStyle = "#8a90a3"; ctx.font = "11px sans-serif";
+  for (let k=0;k<=3;k++){ const v = lo + (hi-lo)*k/3, y = Y(v); ctx.beginPath(); ctx.moveTo(40,y); ctx.lineTo(w-10,y); ctx.stroke(); ctx.fillText(Math.round(v/1000)+"k", 4, y+4); }
+  if (greedyRevenue){ ctx.setLineDash([5,4]); ctx.strokeStyle = "#8a90a3"; ctx.beginPath(); ctx.moveTo(40, Y(greedyRevenue)); ctx.lineTo(w-10, Y(greedyRevenue)); ctx.stroke(); ctx.setLineDash([]); ctx.fillText("Greedy", w-55, Y(greedyRevenue)-4); }
+  ctx.strokeStyle = "#ffb020"; ctx.lineWidth = 2; ctx.beginPath();
+  vals.forEach((v,i) => i ? ctx.lineTo(X(i), Y(v)) : ctx.moveTo(X(i), Y(v))); ctx.stroke();
+}
+function addLog(name, rev, sec){
+  const d = greedyRevenue ? (rev/greedyRevenue - 1)*100 : null;
+  document.getElementById("log").insertAdjacentHTML("afterbegin",
+    `<tr><td>${name}</td><td>${fmt(rev)}</td><td class="${d===null?'':(d>=0?'up':'down')}">${d===null?'–':(d>=0?'+':'')+(d===null?'':d.toFixed(1)+'%')}</td><td>${sec.toFixed(2)} s</td></tr>`);
+}
+
+// ---------- wiring ----------
+document.getElementById("bGreedy").onclick = () => {
+  const t0 = performance.now(); current = greedy(); const ev = evaluate(current);
+  greedyRevenue = ev.revenue; history = [ev.revenue]; render(ev); drawChart(); addLog("Greedy", ev.revenue, (performance.now()-t0)/1000);
+};
+document.getElementById("bHC").onclick = () => startLocal("HC");
+document.getElementById("bSA").onclick = () => startLocal("SA");
+document.getElementById("bStop").onclick = () => { if (run) run.stop = true; };
+document.getElementById("bClear").onclick = () => { current = Array.from({length:S}, () => []); history = []; render({}); drawChart(); };
+document.getElementById("bResetDemand").onclick = () => { movies.forEach((m,i) => m.demand = DEFAULT_DEMAND[i]); demandBand = INST.demand_band.map(r => r.slice()); greedyRevenue = null; buildMovies(); render(evaluate(current)); };
+const tip = document.getElementById("tip");
+document.addEventListener("mousemove", e => {
+  const b = e.target.closest(".blk");
+  if (!b){ tip.style.display = "none"; return; }
+  tip.innerHTML = b.dataset.tip; tip.style.display = "block";
+  tip.style.left = Math.min(e.clientX + 14, innerWidth - 240) + "px"; tip.style.top = (e.clientY + 14) + "px";
+});
+window.addEventListener("resize", drawChart);
+buildGantt(); buildMovies(); render({});
+</script>
+</body>
+</html>

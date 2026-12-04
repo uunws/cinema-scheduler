@@ -1,0 +1,6 @@
+z3-solver>=4.12
+numpy
+pandas
+matplotlib
+pytest
+jupyter

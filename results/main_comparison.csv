@@ -1,0 +1,6 @@
+method,revenue_mean,revenue_best,revenue_std,violations,shows,occupancy,time_sec,vs_greedy_%
+Greedy,1003000.0,1003000,,0,35.0,0.78,0.0,0.0
+Backtracking (MRV+FC) + Greedy fill,949600.0,949600,,0,35.0,0.76,0.01,-5.3
+Hill Climbing,1070740.0,1109800,18775.17,0,35.3,0.84,0.18,6.8
+Simulated Annealing,1124620.0,1152400,20363.46,0,35.5,0.87,0.93,12.1
+z3 Optimize,871400.0,871400,,0,32.0,0.71,60.73,-13.1
